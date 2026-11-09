@@ -12,10 +12,15 @@ namespace 流程树试验
     /// </summary>
     public class FlowNodeModel
     {
+        //唯一标识
         public string NodeId { get; set; } = Guid.NewGuid().ToString("N").Substring(0, 8);
+        //工具箱显示名称
         public string DisplayName { get; set; }
+        //算子类型（HImage/Region）
         public string OperatorType { get; set; }
+        //是否启用
         public bool Enabled { get; set; } = true;
+        //断点
         public bool IsBreakpoint { get; set; }
         public Dictionary<string, string> InputBindings { get; set; } = new Dictionary<string, string>();
         public Dictionary<string, string> OutputBindings { get; set; } = new Dictionary<string, string>();

@@ -72,7 +72,7 @@ namespace 流程树试验.Operators
             _vars[name] = value;
         }
 
-
+        
         public bool HasVariable(string name)
         {
             if (string.IsNullOrEmpty(name)) return false;

@@ -80,6 +80,5 @@ namespace 流程树试验.Operators.Implementatioons
             }
             ctx.SetVariable(varName, value);
         }
-      
     }
 }

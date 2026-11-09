@@ -648,7 +648,104 @@ namespace 流程树试验
                     },
                     Outputs = new List<PortDefinition>(),
                     Parameters = new List<ParameterDefinition>()
-                }
+                },
+                   // ==================== 测量与识别 ====================
+                new OperatorMetadata
+                {
+                    Type = "MeasureLine",
+                    DisplayName = "直线测量(亚像素)",
+                    Category = "测量",
+                    Description = "提取亚像素边缘并拟合直线",
+                    Inputs = new List<PortDefinition>
+                    {
+                        new PortDefinition { Name = "Image", DataType = "HObject", Required = true, DefaultVariable = "Image1" },
+                        new PortDefinition { Name = "SearchRegion", DataType = "Region", Required = false, DefaultVariable = "ROI1" }
+                    },
+                    Outputs = new List<PortDefinition>
+                    {
+                        new PortDefinition { Name = "LineXLD", DataType = "Region", Required = false, DefaultVariable = "FittedLine" },
+                        new PortDefinition { Name = "StartRow", DataType = "double", Required = false, DefaultVariable = "LineStartY" },
+                        new PortDefinition { Name = "StartCol", DataType = "double", Required = false, DefaultVariable = "LineStartX" },
+                        new PortDefinition { Name = "EndRow", DataType = "double", Required = false, DefaultVariable = "LineEndY" },
+                        new PortDefinition { Name = "EndCol", DataType = "double", Required = false, DefaultVariable = "LineEndX" },
+                        new PortDefinition { Name = "Angle", DataType = "double", Required = false, DefaultVariable = "LineAngle" }
+                    },
+                    Parameters = new List<ParameterDefinition>
+                    {
+                        new ParameterDefinition { Name = "Alpha", DisplayName = "边缘平滑(Alpha)", DataType = "double", DefaultValue = 1.0, Min = 0.1, Max = 10.0 },
+                        new ParameterDefinition { Name = "Low", DisplayName = "低阈值", DataType = "int", DefaultValue = 20, Min = 1, Max = 255 },
+                        new ParameterDefinition { Name = "High", DisplayName = "高阈值", DataType = "int", DefaultValue = 40, Min = 1, Max = 255 },
+                        new ParameterDefinition { Name = "MinLength", DisplayName = "最小轮廓长度", DataType = "int", DefaultValue = 30, Min = 1, Max = 9999 }
+                    }
+                },
+                new OperatorMetadata
+                {
+                    Type = "MeasureCircle",
+                    DisplayName = "圆测量(亚像素)",
+                    Category = "测量",
+                    Description = "提取亚像素边缘并拟合圆",
+                    Inputs = new List<PortDefinition>
+                    {
+                        new PortDefinition { Name = "Image", DataType = "HObject", Required = true, DefaultVariable = "Image1" },
+                        new PortDefinition { Name = "SearchRegion", DataType = "Region", Required = false, DefaultVariable = "ROI1" }
+                    },
+                    Outputs = new List<PortDefinition>
+                    {
+                        new PortDefinition { Name = "CircleXLD", DataType = "Region", Required = false, DefaultVariable = "FittedCircle" },
+                        new PortDefinition { Name = "CenterRow", DataType = "double", Required = false, DefaultVariable = "CircleCenterY" },
+                        new PortDefinition { Name = "CenterCol", DataType = "double", Required = false, DefaultVariable = "CircleCenterX" },
+                        new PortDefinition { Name = "Radius", DataType = "double", Required = false, DefaultVariable = "CircleRadius" }
+                    },
+                    Parameters = new List<ParameterDefinition>
+                    {
+                        new ParameterDefinition { Name = "Alpha", DisplayName = "边缘平滑(Alpha)", DataType = "double", DefaultValue = 1.0, Min = 0.1, Max = 10.0 },
+                        new ParameterDefinition { Name = "Low", DisplayName = "低阈值", DataType = "int", DefaultValue = 20, Min = 1, Max = 255 },
+                        new ParameterDefinition { Name = "High", DisplayName = "高阈值", DataType = "int", DefaultValue = 40, Min = 1, Max = 255 },
+                        new ParameterDefinition { Name = "MinLength", DisplayName = "最小轮廓长度", DataType = "int", DefaultValue = 30, Min = 1, Max = 9999 }
+                    }
+                },
+                new OperatorMetadata
+                {
+                    Type = "ReadCode",
+                    DisplayName = "二维码/条码识别",
+                    Category = "识别",
+                    Description = "识别图像中的 DataCode 或 BarCode",
+                    Inputs = new List<PortDefinition>
+                    {
+                        new PortDefinition { Name = "Image", DataType = "HObject", Required = true, DefaultVariable = "Image1" }
+                    },
+                    Outputs = new List<PortDefinition>
+                    {
+                        new PortDefinition { Name = "CodeRegion", DataType = "Region", Required = false, DefaultVariable = "CodeXLD" },
+                        new PortDefinition { Name = "CodeText", DataType = "string", Required = false, DefaultVariable = "CodeText" },
+                        new PortDefinition { Name = "IsSuccess", DataType = "bool", Required = false, DefaultVariable = "CodeSuccess" }
+                    },
+                    Parameters = new List<ParameterDefinition>
+                    {
+                        new ParameterDefinition { Name = "CodeType", DisplayName = "码类型", DataType = "enum", DefaultValue = "QR Code", EnumValues = new[] { "QR Code", "Bar Code" } }
+                    }
+                },
+                new OperatorMetadata
+                {
+                    Type = "MathCalculate",
+                    DisplayName = "数学计算",
+                    Category = "逻辑",
+                    Description = "两个数值的计算",
+                    Inputs = new List<PortDefinition>
+                    {
+                        new PortDefinition { Name = "Value1", DataType = "double", Required = true, DefaultVariable = "LineAngle" },
+                        new PortDefinition { Name = "Value2", DataType = "double", Required = false, DefaultVariable = "" }
+                    },
+                    Outputs = new List<PortDefinition>
+                    {
+                        new PortDefinition { Name = "Result", DataType = "double", Required = false, DefaultVariable = "MathResult" }
+                    },
+                    Parameters = new List<ParameterDefinition>
+                    {
+                        new ParameterDefinition { Name = "Operator", DisplayName = "运算符", DataType = "enum", DefaultValue = "Distance", EnumValues = new[] { "+", "-", "*", "/", "Distance" } }
+                    }
+                },
+
             };
         }
     }

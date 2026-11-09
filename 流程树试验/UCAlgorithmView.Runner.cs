@@ -13,10 +13,15 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
 {
     public partial class UCAlgorithmView
     {
+        //执行有序列表
         private List<FlowNodeModel> _runScope;
+        // 当前执行范围的索引，执行标记
         private int _runScopeIndex = 0;
+        // 当前执行的节点游标（仅用于绘制箭头，不改变 SelectedNode）
         private string _runTargetId = null;
+        // 是否暂停
         private bool _runPaused = false;
+        // 循环开关
         private bool _runLoop = false;
 
         private void StartRun(string targetId, bool loop)

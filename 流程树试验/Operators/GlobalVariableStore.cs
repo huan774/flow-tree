@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 namespace 流程树试验.Operators
 {
+    
     public static class GlobalVariableStore
     {
         private static readonly Dictionary<string, object> _vars = new Dictionary<string, object>();

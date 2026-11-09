@@ -857,7 +857,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                     bgObj = _executionContext.GetVariable(bgVarName) as HObject;
                 }
                 // 如果当前输出就是图像，直接拿它当底图
-                if (outType == "HObject" && mainGraphic != null)
+                if (outType == "HObject" && mainGraphic != null && mainGraphic.IsInitialized())
                 {
                     bgObj = mainGraphic;
                 }

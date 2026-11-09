@@ -55,6 +55,11 @@ namespace 流程树试验.Operators
             Register(new LogicGateExecutor());// 【新增】注册逻辑门算子
             Register(new JudgeExecutor());// 【新增】注册最终判定算子
             Register(new DisplayTextExecutor());// 【新增】注册显示文本算子
+
+            Register(new MeasureLineExecutor());// 【新增】注册测量直线算子
+            Register(new MeasureCircleExecutor());// 【新增】注册测量圆算子
+            Register(new ReadCodeExecutor());// 【新增】注册码识别算子
+            Register(new MathCalculateExecutor());// 【新增】注册数学计算算子
         }
 
         public static void Register(IOperatorExecutor ex)

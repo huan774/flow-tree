@@ -98,8 +98,12 @@
     <Compile Include="Operators\Implementatioons\JudgeExecutor.cs" />
     <Compile Include="Operators\Implementatioons\LogicAndExecutor.cs" />
     <Compile Include="Operators\Implementatioons\LogicGateExecutor.cs" />
+    <Compile Include="Operators\Implementatioons\MathCalculateExecutor.cs" />
+    <Compile Include="Operators\Implementatioons\MeasureCircleExecutor.cs" />
+    <Compile Include="Operators\Implementatioons\MeasureLineExecutor .cs" />
     <Compile Include="Operators\Implementatioons\MedianBlurExecutor.cs" />
     <Compile Include="Operators\Implementatioons\MorphologyExecutor.cs" />
+    <Compile Include="Operators\Implementatioons\ReadCodeExecutor.cs" />
     <Compile Include="Operators\Implementatioons\RegionAlignExecutor.cs" />
     <Compile Include="Operators\Implementatioons\ResultOutputExecutor.cs" />
     <Compile Include="Operators\Implementatioons\RoiExecutor.cs" />
