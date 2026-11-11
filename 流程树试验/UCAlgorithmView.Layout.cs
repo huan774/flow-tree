@@ -94,22 +94,14 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 Dock = DockStyle.Top,
                 GripStyle = ToolStripGripStyle.Hidden
             };
-            _toolStrip = new ToolStrip
-            {
-                Dock = DockStyle.Top,
-                GripStyle = ToolStripGripStyle.Hidden
-            };
 
             _btnNew = CreateToolBtn("新建");
             _btnOpen = CreateToolBtn("打开");
             _btnSave = CreateToolBtn("保存");
             _btnRun = CreateToolBtn("运行");
             _btnStop = CreateToolBtn("停止");
-            _btnReset = CreateToolBtn("重置");             // 重置按钮
+            _btnReset = CreateToolBtn("重置");
             _btnStep = CreateToolBtn("单步");
-            _btnContinue = CreateToolBtn("继续");
-            _btnRunTo = CreateToolBtn("执行到选中");
-            _btnRunFrom = CreateToolBtn("从选中开始");
             _btnDisplaySettings = CreateToolBtn("显示设置");
 
             _toolStrip.Items.Add(_btnNew);
@@ -118,27 +110,12 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             _toolStrip.Items.Add(new ToolStripSeparator());
             _toolStrip.Items.Add(_btnRun);
             _toolStrip.Items.Add(_btnStop);
-            _toolStrip.Items.Add(_btnReset);               // 插入重置
+            _toolStrip.Items.Add(_btnReset);
             _toolStrip.Items.Add(_btnStep);
-            _toolStrip.Items.Add(_btnContinue);
-            _toolStrip.Items.Add(new ToolStripSeparator());
-            _toolStrip.Items.Add(_btnRunTo);
-            _toolStrip.Items.Add(_btnRunFrom);
 
-            // 自动预览开关
             _toolStrip.Items.Add(new ToolStripSeparator());
-            _chkAutoPreview = new CheckBox
-            {
-                Text = "自动预览",
-                AutoSize = true,
-                Checked = false,
-                BackColor = Color.Transparent
-            };
-            var previewHost = new ToolStripControlHost(_chkAutoPreview) { AutoSize = true, Margin = new Padding(4, 0, 4, 0) };
-            _toolStrip.Items.Add(previewHost);
 
-            // 循环开关
-            _toolStrip.Items.Add(new ToolStripSeparator());
+            // 循环开关（保留）
             _chkLoop = new CheckBox
             {
                 Text = "循环",
@@ -149,10 +126,11 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             var loopHost = new ToolStripControlHost(_chkLoop) { AutoSize = true, Margin = new Padding(4, 0, 4, 0) };
             _toolStrip.Items.Add(loopHost);
 
+            _toolStrip.Items.Add(new ToolStripSeparator());
+            _toolStrip.Items.Add(_btnDisplaySettings);
+
             var btnGlobalRes = CreateToolBtn("全局资源");
             btnGlobalRes.Click += (s, e) => ShowGlobalResourceManager();
-
-            _toolStrip.Items.Add(new ToolStripSeparator());
             _toolStrip.Items.Add(btnGlobalRes);
         }
 

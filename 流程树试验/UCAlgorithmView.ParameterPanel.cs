@@ -653,7 +653,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         {
             if (node == null) return;
 
-            // 【关键修复】只要用户手动修改了 ROI 的任何坐标，就认为已经配置过
+            // 只要用户手动修改了 ROI 的任何坐标，就认为已经配置过
             if (node.OperatorType == "Roi" &&
                 (paramName == "Row" || paramName == "Col" || paramName == "Length1" || paramName == "Length2" || paramName == "Phi"))
             {
@@ -666,31 +666,47 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 _validationCache.Remove(node.NodeId);
                 _treeFlow?.Invalidate();
             }
-            // 本轮新增：图像源选图 → 刷图
+
             TryRefreshImage(node, paramName);
 
-            // 自动预览触发
-            if (_chkAutoPreview != null && _chkAutoPreview.Checked)
+            // 【核心重构】已运行节点，单点重跑：所见即所得
+            if (!_isRunning && _executionContext != null && _executionContext.HasVariable("Image1"))
             {
-                // 【修复】如果当前在运行中，先强行停止（但不清空黑板），为了预览让路
-                if (_isRunning || _runPaused)
+                // 检查该节点是不是已经跑过了（如果黑板里有它的输出，或者它是图源节点）
+                bool hasRun = true;
+                var meta = OperatorRegistry.GetOperator(node.OperatorType);
+                if (meta != null && meta.Outputs != null)
                 {
-                    _autoRunTimer.Stop();
-                    _isRunning = false;
-                    _runPaused = false;
+                    foreach (var port in meta.Outputs)
+                    {
+                        string outVar = node.OutputBindings.ContainsKey(port.Name) ? node.OutputBindings[port.Name] : null;
+                        if (!string.IsNullOrEmpty(outVar) && !_executionContext.HasVariable(outVar) && port.Name != "Image")
+                        {
+                            hasRun = false;
+                            break;
+                        }
+                    }
                 }
 
-                if (_previewDebounceTimer == null)
+                if (hasRun && node.OperatorType != "ImageSource")
                 {
-                    _previewDebounceTimer = new Timer { Interval = 300 };
-                    _previewDebounceTimer.Tick += (s, e) =>
+                    try
                     {
-                        _previewDebounceTimer.Stop();
-                        RunPreviewToSelected();
-                    };
+                        var executor = OperatorExecutorRegistry.Get(node.OperatorType);
+                        if (executor != null)
+                        {
+                            executor.Execute(node, _executionContext);
+                            SetNodeState(node.NodeId, NodeRunState.Success, 0);
+                            ShowNodeOutput(node);
+                            RefreshVariableGrid();
+                            UpdateStatus("实时预览已刷新: " + node.DisplayName);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Log("[实时预览报错] " + ex.Message);
+                    }
                 }
-                _previewDebounceTimer.Stop();
-                _previewDebounceTimer.Start();
             }
         }
 

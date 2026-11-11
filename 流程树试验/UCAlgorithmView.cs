@@ -432,7 +432,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                             // 2. 如果开了自动预览，立刻触发重算，让 Region 跟上大小变化
                             if (_chkAutoPreview != null && _chkAutoPreview.Checked)
                             {
-                                RunPreviewToSelected();
+                                /*RunPreviewToSelected();*/
                             }
                         });
                     }

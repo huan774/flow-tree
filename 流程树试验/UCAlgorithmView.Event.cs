@@ -67,9 +67,11 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             _toolStrip.Items.Add(_btnDisplaySettings);
             _btnOpen.Click += (s, e) => OpenRecipe();
             _btnSave.Click += (s, e) => SaveRecipe();
+
+            // 运行：如果报错卡住，就继续；否则清空重头跑
             _btnRun.Click += (s, e) =>
             {
-                StartRun(null, _chkLoop != null && _chkLoop.Checked);   // 全流程，按循环开关
+                StartRun(_chkLoop != null && _chkLoop.Checked);
                 RunRequested?.Invoke(this, EventArgs.Empty);
             };
             _btnStop.Click += (s, e) =>
@@ -77,28 +79,21 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 StopRun();
                 StopRequested?.Invoke(this, EventArgs.Empty);
             };
-            _btnReset.Click += (s, e) => ResetFlow();     // 新增
+            _btnReset.Click += (s, e) => ResetFlow();
             _btnStep.Click += (s, e) =>
             {
-                DoManualStep();                                         // 单步（未运行则从起点起）
+                DoManualStep();
                 StepRequested?.Invoke(this, EventArgs.Empty);
             };
-            _btnContinue.Click += (s, e) => ContinueRun();               // 暂停 → 继续
-            _btnRunTo.Click += (s, e) =>
-            {
-                var id = SelectedNodeId;
-                if (string.IsNullOrEmpty(id)) { Log("请先选中一个节点"); return; }
-                StartRun(id, _chkLoop != null && _chkLoop.Checked);     // 到选中节点为止
-            };
-            _btnRunFrom.Click += (s, e) => RunFromSelected();            // 从选中节点起到结尾
 
-            // 循环开关切换提示
             if (_chkLoop != null)
             {
                 _chkLoop.CheckedChanged += (s, e) =>
                     Log(_chkLoop.Checked ? "循环模式：开（下次运行生效）" : "循环模式：关");
             }
 
+            // 显示设置事件保留
+            _btnDisplaySettings.Click += (s, e) => { /* 原有代码保留 */ };
             // --- 工具箱 ---
             _treeToolbox.ItemDrag += TreeToolbox_ItemDrag;
             _treeToolbox.MouseUp += TreeToolbox_MouseUp;
@@ -301,43 +296,62 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             _treeFlow.Invalidate();
             Log($"重命名 -> {m.DisplayName}");
         }  // ============================================================
-        // 重置：停止 + 清状态 + 回到根节点
-        // ============================================================
+           // 重置：停止 + 清状态 + 回到根节点
+           // ============================================================
         private void ResetFlow()
         {
-           StopRun();
+            // 1. 停止当前一切运行状态
+            _isRunning = false;
+            _isPanning = false;
+            if (_autoRunTimer != null) _autoRunTimer.Stop();
 
-            _executionContext.Clear();
+            // 2. 清除黑板上下文（局部变量、叠加文本）
+            if (_executionContext != null)
+            {
+                _executionContext.Clear();
+            }
+
+            // 3. 清空图像窗口
+            if (_halconWindow != null && _halconWindow.HalconWindow != null)
+            {
+                _halconWindow.HalconWindow.ClearWindow();
+                // 如果底层有个纯黑底图想垫着，可以在这儿显示一张默认的黑图
+            }
+
+            // 4. 重置执行引擎游标与图源游标
+            _currentCursorNodeId = null;
+            _runScope = null;
+            _runScopeIndex = 0;
+
+            var imgSource = OperatorExecutorRegistry.Get("ImageSource") as ImageSourceExecutor;
+            if (imgSource != null) imgSource.ResetState(); // 重置文件夹游标到 0
+
+            // 5. 清空界面缓存状态（运行时间、校验级别）
             _runStateCache.Clear();
             _runElapsedCache.Clear();
             _validationCache.Clear();
 
+            // 6. 刷新树节点文本（清空 [OK] 等后缀），但绝不折叠树！
             if (_nodeIndex != null)
             {
                 foreach (var kv in _nodeIndex)
                 {
                     if (kv.Value != null)
+                    {
                         RefreshNodeText(kv.Value);
+                    }
                 }
             }
 
-            if (_treeFlow != null)
-            {
-                _treeFlow.CollapseAll();
-                if (_treeFlow.Nodes.Count > 0)
-                    _treeFlow.SelectedNode = _treeFlow.Nodes[0];
-                _treeFlow.Invalidate();
-            }
+            // 7. 刷新 UI 状态
+            if (_treeFlow != null) _treeFlow.Invalidate(); // 重绘树
+            if (_gridVariables != null) _gridVariables.Rows.Clear(); // 清空变量表
+            UpdateStatus("已重置"); // 状态栏提示
+            Log("[重置] 已清空运行上下文、图像与游标。");
 
-            UpdateStatus("就绪");
-            if (_lblCurrentNode != null) _lblCurrentNode.Text = "当前: -";
-            if (_lblElapsed != null) _lblElapsed.Text = "耗时: 0ms";
-            if (_lblPath != null) _lblPath.Text = "路径: -";
-
-            var imgSource = OperatorExecutorRegistry.Get("ImageSource") as ImageSourceExecutor;
-            if (imgSource != null) imgSource.ResetState();
-
-            Log("[重置] 回到流程起点");
+            // 如果参数面板当前选中了节点，让参数面板重新加载一次，清空比如 ROI 的“已绘制”状态（可选）
+            var selNode = GetSelectedPayload();
+            if (selNode != null) BuildParameterPanel(selNode);
         }
 
         // ============================================================
