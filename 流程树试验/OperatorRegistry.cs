@@ -100,16 +100,8 @@ namespace 流程树试验
                             Name = "Shape", DisplayName = "形状", DataType = "enum",
                             DefaultValue = "Rectangle", EnumValues = new[] { "Rectangle", "Circle" }
                         },
-                        new ParameterDefinition { Name = "Row", DisplayName = "中心Y(Row)", DataType = "double", DefaultValue = 200.0 },
-                        new ParameterDefinition { Name = "Col", DisplayName = "中心X(Col)", DataType = "double", DefaultValue = 200.0 },
-                        new ParameterDefinition { Name = "Phi", DisplayName = "角度(度)", DataType = "double", DefaultValue = 0.0 },
-                        new ParameterDefinition { Name = "Length1", DisplayName = "半宽/半径", DataType = "double", DefaultValue = 100.0 },
-                        new ParameterDefinition { Name = "Length2", DisplayName = "半高", DataType = "double", DefaultValue = 50.0 },
-                        new ParameterDefinition { Name = "IsArray", DisplayName = "阵列多区域", DataType = "bool", DefaultValue = false },
-                        new ParameterDefinition { Name = "ArrayRows", DisplayName = "阵列行数", DataType = "int", DefaultValue = 2, Min = 1, Max = 50 },
-                        new ParameterDefinition { Name = "ArrayCols", DisplayName = "阵列列数", DataType = "int", DefaultValue = 2, Min = 1, Max = 50 },
-                        new ParameterDefinition { Name = "RowSpacing", DisplayName = "行间距", DataType = "double", DefaultValue = 150.0 },
-                        new ParameterDefinition { Name = "ColSpacing", DisplayName = "列间距", DataType = "double", DefaultValue = 150.0 }
+                      
+                      
                     }
                 },
 

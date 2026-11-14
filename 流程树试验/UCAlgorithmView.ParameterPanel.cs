@@ -37,6 +37,10 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         {
             if (_paramHostPanel == null) return;
 
+            if (_activeDrawingObject != null && _currentDrawingNode != null && _currentDrawingNode.NodeId == node.NodeId)
+            {
+                return;
+            }
             _paramEditingNodeId = node?.NodeId;
 
             _paramHostPanel.SuspendLayout();
@@ -126,11 +130,25 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 table.RowCount = rowIndex + 1;
                 table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
-                var btnDraw = new Button { Text = "在图像上绘制 ROI", Dock = DockStyle.Fill, Height = 30 };
+                // 检查是否已经画过
+                bool isDrawn = false;
+                if (node.ParameterValues.ContainsKey("IsDrawn") && node.ParameterValues["IsDrawn"] != null)
+                    bool.TryParse(node.ParameterValues["IsDrawn"].ToString(), out isDrawn);
+
+                var btnDraw = new Button
+                {
+                    Text = isDrawn ? "✅ 已就绪，点击可重新绘制" : "⚠️ 尚未绘制，请点击绘制 ROI",
+                    Dock = DockStyle.Fill,
+                    Height = 35,
+                    BackColor = isDrawn ? Color.LightGreen : Color.LightYellow,
+                    FlatStyle = FlatStyle.Flat
+                };
+
                 btnDraw.Click += (s, e) =>
                 {
                     StartDrawROI(node);
                 };
+
                 table.Controls.Add(btnDraw, 0, rowIndex);
                 table.SetColumnSpan(btnDraw, 2);
 
@@ -451,51 +469,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             return false;
         }
 
-        // ============================================================
-        // 折叠分组
-        // ============================================================
-        /*  private Panel CreateCollapsibleSection(string title, out Panel contentPanel, bool expanded)
-          {
-              var wrapper = new Panel
-              {
-                  Dock = DockStyle.Top,
-                  AutoSize = true,
-                  AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                  Padding = new Padding(0, 2, 0, 2)
-              };
-
-              var headerBtn = new Button
-              {
-                  Text = (expanded ? "▼ " : "▶ ") + title,
-                  Dock = DockStyle.Top,
-                  Height = 26,
-                  TextAlign = ContentAlignment.MiddleLeft,
-                  FlatStyle = FlatStyle.Flat,
-                  BackColor = SystemColors.ControlLight,
-                  Font = new Font(this.Font, FontStyle.Bold)
-              };
-              headerBtn.FlatAppearance.BorderSize = 0;
-
-              contentPanel = new Panel
-              {
-                  Dock = DockStyle.Top,
-                  AutoSize = true,
-                  AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                  Visible = expanded,
-                  Padding = new Padding(6, 2, 6, 4)
-              };
-
-              headerBtn.Click += (s, e) =>
-              {
-                  contentPanel.Visible = !contentPanel.Visible;
-                  headerBtn.Text = (contentPanel.Visible ? "▼ " : "▶ ") + title;
-              };
-
-              wrapper.Controls.Add(contentPanel);   // 先加，处于下方
-              wrapper.Controls.Add(headerBtn);      // 后加，处于上方
-              return wrapper;
-          }
-  */
+      
         private SectionParts CreateCollapsibleSection(string title, bool expanded)
         {
             var wrapper = new Panel

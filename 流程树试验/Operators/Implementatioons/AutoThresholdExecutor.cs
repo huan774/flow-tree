@@ -26,8 +26,8 @@ namespace 流程树试验.Operators.Implementatioons
             if (channels.I > 1)
                 throw new InvalidOperationException("自动阈值需要单通道灰度图，请先接灰度化算子");
 
-            HObject res;
-            /*HOperatorSet.BinaryThreshold(img, out res, method, polarity.ToLower());
+          /*  HObject res;
+            HOperatorSet.BinaryThreshold(img, out res, method, polarity.ToLower());
 
             SetOutput(node, ctx, "Region", res);*/
         }

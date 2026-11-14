@@ -102,7 +102,6 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             _treeFlow.AfterSelect += TreeFlow_AfterSelect;// 新增：选中节点时，显示参数面板
             _treeFlow.AfterCheck += TreeFlow_AfterCheck;// 新增：勾选状态改变时，更新模型 Enabled
             _treeFlow.DrawNode += TreeFlow_DrawNode;// 新增：自定义绘制节点，显示断点/启用状态
-            _treeFlow.ItemDrag += TreeFlow_ItemDrag;      // 新增：树内拖动源
             _treeFlow.KeyDown += TreeFlow_KeyDown;        // 新增：快捷键
             _treeFlow.DragEnter += TreeFlow_DragEnter;// 新增：拖入流程树
             _treeFlow.DragOver += TreeFlow_DragOver;// 新增：拖动过程中
@@ -526,7 +525,15 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                     {
                         JavaScriptSerializer js = new JavaScriptSerializer();
                         string json = js.Serialize(_rootFlow);
-                        File.WriteAllText(sfd.FileName, json);
+
+                        // 【核心修复】JSON 格式化排版
+                        json = json.Replace("{", "{\n  ")
+                                   .Replace("}", "\n}")
+                                   .Replace(",", ",\n  ")
+                                   .Replace(",\n  \"Children\":", ",\n\n  \"Children\":"); // 让流程节点间有换行
+
+                        // 显式指定 UTF8 防止乱码
+                        File.WriteAllText(sfd.FileName, json, Encoding.UTF8);
                         Log("配方已保存: " + sfd.FileName);
                     }
                     catch (Exception ex)
@@ -546,7 +553,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 {
                     try
                     {
-                        string json = File.ReadAllText(ofd.FileName);
+                        string json = File.ReadAllText(ofd.FileName, Encoding.UTF8);
                         JavaScriptSerializer js = new JavaScriptSerializer();
                         var newRoot = js.Deserialize<FlowNodeModel>(json);
 
@@ -555,12 +562,18 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                             _rootFlow = newRoot;
                             RefreshFlowTree();
                             _executionContext.Clear();
+
+                            // 重置运行缓存
+                            _runStateCache.Clear();
+                            _runElapsedCache.Clear();
+                            _currentCursorNodeId = null;
+
                             Log("配方已加载: " + ofd.FileName);
                         }
                     }
                     catch (Exception ex)
                     {
-                        MessageBox.Show("加载失败: " + ex.Message);
+                        MessageBox.Show("加载失败，配方可能损坏: " + ex.Message);
                     }
                 }
             }

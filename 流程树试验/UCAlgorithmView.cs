@@ -48,7 +48,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         // ROI绘制重填
         // ============================================================
         private System.Windows.Forms.Timer _roiSyncTimer;
-        private bool _isRoiDragging = false;
+       
         // ============================================================
         // 控件字段（Layout.cs 中实例化）
         // ============================================================
@@ -59,9 +59,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         private ToolStripButton _btnRun;
         private ToolStripButton _btnStop;
         private ToolStripButton _btnStep;
-        private ToolStripButton _btnContinue;
-        private ToolStripButton _btnRunTo;
-        private ToolStripButton _btnRunFrom;
+      
         private ToolStripButton _btnReset;          // 新增：重置按钮
 
         private ToolStripButton _btnDisplaySettings;
@@ -122,7 +120,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         private List<TreeNode> _flatNodes = new List<TreeNode>();
         private int _stepCursor = -1;
         private Timer _autoRunTimer;
-        private Timer _previewDebounceTimer;
+        
         private bool _isRunning = false;
         private TreeNode _dragPreviewNode;
         private bool _dragPreviewHasError = false;
@@ -385,11 +383,13 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             {
                 if (_currentDrawingNode == null || _activeDrawingObject == null) return;
 
-                // 强制把所有最新参数（包括大小、坐标、角度）全部提取并写入节点
                 HTuple row = _activeDrawingObject.GetDrawingObjectParams("row");
                 HTuple col = _activeDrawingObject.GetDrawingObjectParams("column");
+
+                // 写入模型参数（虽然 UI 不显示，但会存入 JSON）
                 _currentDrawingNode.ParameterValues["Row"] = row.D;
                 _currentDrawingNode.ParameterValues["Col"] = col.D;
+                _currentDrawingNode.ParameterValues["IsDrawn"] = true; // 标记已绘制
 
                 if (_currentDrawingNode.ParameterValues["Shape"].ToString() == "Circle")
                 {
@@ -406,10 +406,6 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                     _currentDrawingNode.ParameterValues["Length1"] = len1.D;
                     _currentDrawingNode.ParameterValues["Length2"] = len2.D;
                 }
-
-                // 触发防抖，停止动作后自动刷新 UI 和 预览
-                _roiSyncTimer.Stop();
-                _roiSyncTimer.Start();
             }
             catch { }
         }
@@ -448,8 +444,12 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             {
                 try
                 {
-                    // 离开前最后同步一次参数
-                    OnDrawingObjectDrag(IntPtr.Zero, IntPtr.Zero, "");
+                    // 离开前，强制同步一次最新值并打上 IsDrawn
+                    if (_currentDrawingNode != null)
+                    {
+                        OnDrawingObjectDrag(IntPtr.Zero, IntPtr.Zero, "");
+                        _currentDrawingNode.ParameterValues["IsDrawn"] = true;
+                    }
                     _activeDrawingObject.Dispose();
                 }
                 catch { }
@@ -457,7 +457,6 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 _drawingCallback = null;
                 _currentDrawingNode = null;
 
-                // 退出交互后，强制重绘当前结果
                 var sel = _treeFlow.SelectedNode;
                 if (sel != null && sel.Tag is FlowNodeModel m)
                 {

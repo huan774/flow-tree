@@ -262,11 +262,8 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         // ============================================================
         public void ValidateFlow()
         {
-            if (_rootFlow == null) return;
+            // 【精简】放弃全量校验，只依赖运行时的实际抛错
             _validationCache.Clear();
-            var reachableVars = new List<string>();
-            ValidateNodeRecursive(_rootFlow, reachableVars);
-
             if (_treeFlow != null && !_treeFlow.IsDisposed)
                 _treeFlow.Invalidate();
         }
@@ -321,7 +318,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 foreach (var c in node.Children)
                     ValidateNodeRecursive(c, reachableVars);
         }
-
+        
         private void EscalateValidation(string nodeId, ValidationLevel level)
         {
             if (string.IsNullOrEmpty(nodeId)) return;
@@ -343,21 +340,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             return false;
         }
 
-        private void ValidateFlowAndLog()
-        {
-            ValidateFlow();
-            int errors = 0, warnings = 0;
-            foreach (var kv in _validationCache)
-            {
-                if (kv.Value == ValidationLevel.Error) errors++;
-                else if (kv.Value == ValidationLevel.Warning) warnings++;
-            }
-            if (errors > 0 || warnings > 0)
-                Log("校验: " + errors + " 个错误, " + warnings + " 个警告");
-            else
-                Log("校验: 通过");
-        }
-
+     
         // ============================================================
         // P1：变量表刷新（执行期 → DataGridView）
         // ============================================================
