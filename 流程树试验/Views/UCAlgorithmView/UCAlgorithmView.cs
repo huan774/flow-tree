@@ -89,8 +89,8 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
 
         /* private PropertyGrid _propertyGrid;*/
         // 新增（参数面板）
-        private Panel _paramHostPanel;        // 滚动宿主
-        private string _paramEditingNodeId;   // 当前编辑节点，防事件回写错节点
+     /*   private Panel _paramHostPanel;        // 滚动宿主
+        private string _paramEditingNodeId; */  // 当前编辑节点，防事件回写错节点
         private CheckBox _chkAutoPreview;
         private StatusStrip _statusStrip;
         private ToolStripStatusLabel _lblStatus;
