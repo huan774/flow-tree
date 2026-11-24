@@ -1,6 +1,22 @@
+# Visual Studio
 .vs/
 bin/
 obj/
-packages/
 *.user
 *.suo
+*.userprefs
+
+# NuGet 还原产物
+packages/
+*.nupkg
+
+# HALCON 运行库与授权文件（本机依赖，不入库）
+halcondotnet.dll
+halcondotnet.xml
+license*.dat
+*.hdvp
+*.lic
+
+# 系统
+Thumbs.db
+desktop.ini
