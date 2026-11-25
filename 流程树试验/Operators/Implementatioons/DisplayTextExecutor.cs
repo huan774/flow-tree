@@ -57,6 +57,7 @@ namespace 流程树试验.Operators.Implementatioons
             var flowCtx = ctx as FlowExecutionContext;
             if (flowCtx != null)
             {
+                flowCtx.Overlays.Clear();
                 flowCtx.Overlays.Add(new OverlayDrawCommand
                 {
                     Text = displayText,

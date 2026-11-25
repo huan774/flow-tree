@@ -9,7 +9,7 @@ using 流程树试验;
 using static MultiSerVIsion.Solution.Domain.Enums.NodeEnums;
 
 
-namespace MultiSerVIsion.Solution.Presentation.UserControls
+namespace 流程树试验.Views.UCAlgorithmView
 {
     public partial class UCAlgorithmView
     {

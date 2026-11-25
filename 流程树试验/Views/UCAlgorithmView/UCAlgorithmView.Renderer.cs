@@ -7,22 +7,16 @@ using System.Threading.Tasks;
 using 流程树试验;
 using 流程树试验.Operators;
 
-namespace MultiSerVIsion.Solution.Presentation.UserControls
+namespace 流程树试验.Views.UCAlgorithmView
 {
    public partial class UCAlgorithmView
     {
         // ============================================================
-        // 执行期：将节点输出显示到 Halcon 控件
+        // 执行期：将节点输出显示到 Halcon 控件（去除了全局颜色配置）
         // ============================================================
         private void ShowNodeOutput(FlowNodeModel node)
         {
             if (_halconWindow == null || _executionContext == null || node == null) return;
-
-            // 1. 防重影拦截（去掉了阵列判断）
-            if (_activeDrawingObject != null && _currentDrawingNode != null && _currentDrawingNode.NodeId == node.NodeId)
-            {
-                return;
-            }
 
             var meta = OperatorRegistry.GetOperator(node.OperatorType);
             if (meta == null) return;
@@ -75,13 +69,14 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
 
                 if (graphicToDraw != null && outType != "HObject" && graphicToDraw.IsInitialized())
                 {
+                    // 统一硬编码：有结果且为 NG 时画红线，否则画绿线
                     string regionColor = "green";
                     if (_executionContext.HasVariable("ResultBool") && !Convert.ToBoolean(_executionContext.GetVariable("ResultBool")))
                         regionColor = "red";
 
                     HOperatorSet.SetColor(_halconWindow.HalconWindow, regionColor);
                     HOperatorSet.SetDraw(_halconWindow.HalconWindow, "margin");
-                    HOperatorSet.SetLineWidth(_halconWindow.HalconWindow, 3);
+                    HOperatorSet.SetLineWidth(_halconWindow.HalconWindow, 3); // 统一 3 像素
                     HOperatorSet.DispObj(graphicToDraw, _halconWindow.HalconWindow);
                 }
 
@@ -94,11 +89,14 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 }
 
                 // ================= 4. 渲染全局 OK / NG =================
-                if (DisplayShowResultText && _executionContext.HasVariable("ResultBool"))
+                // 移除配置判断，只要黑板有结果就强制显示
+                if (_executionContext.HasVariable("ResultBool"))
                 {
                     bool isOk = Convert.ToBoolean(_executionContext.GetVariable("ResultBool"));
-                    string txt = isOk ? DisplayOkText : DisplayNgText;
+                    string txt = isOk ? "OK" : "NG";
                     string color = isOk ? "green" : "red";
+                    int fontSize = 40; // 固定字号
+
                     double top = 20, left = 20, imgW = 1000, imgH = 1000;
                     if (bgObj != null)
                     {
@@ -107,10 +105,10 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                         imgW = w.D; imgH = h.D;
                     }
 
-                    if (isOk) { top = 20; left = 20; }
-                    else { top = 20; left = imgW - 200; }
+                    if (isOk) { top = 20; left = 20; } // OK 在左上
+                    else { top = 20; left = imgW - 150; } // NG 在右上
 
-                    HalconDrawHelper.DrawText(_halconWindow.HalconWindow, txt, left, top, color, DisplayFontSize);
+                    HalconDrawHelper.DrawText(_halconWindow.HalconWindow, txt, left, top, color, fontSize);
                 }
             }
             catch (Exception ex)

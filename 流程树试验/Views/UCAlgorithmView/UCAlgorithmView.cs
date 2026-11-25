@@ -16,7 +16,7 @@ using 流程树试验.Operators;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 
-namespace MultiSerVIsion.Solution.Presentation.UserControls
+namespace 流程树试验.Views.UCAlgorithmView
 {
     [DesignerCategory("Code")]
 
@@ -30,25 +30,9 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         public event EventHandler StopRequested;
         public event EventHandler StepRequested;
 
-        // ============================================================
-        // 对外属性
-        // ============================================================
-        public string SelectedNodeId
-        {
-            get
-            {
-                // Phase2：改为读 FlowNodeModel
-                var m = _treeFlow?.SelectedNode?.Tag as FlowNodeModel;
-                return m?.NodeId;
-            }
-        }
-      
-        public bool IsRunning => _isRunning;
-        // ============================================================
-        // ROI绘制重填
-        // ============================================================
-        private System.Windows.Forms.Timer _roiSyncTimer;
-       
+        private bool _isDrawingRoi = false;
+
+        private FlowNodeModel _currentDrawingNode;
         // ============================================================
         // 控件字段（Layout.cs 中实例化）
         // ============================================================
@@ -59,7 +43,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         private ToolStripButton _btnRun;
         private ToolStripButton _btnStop;
         private ToolStripButton _btnStep;
-      
+
         private ToolStripButton _btnReset;          // 新增：重置按钮
 
         private ToolStripButton _btnDisplaySettings;
@@ -87,10 +71,6 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         private DataGridView _gridVariables;
         private ListBox _listLog;
 
-        /* private PropertyGrid _propertyGrid;*/
-        // 新增（参数面板）
-     /*   private Panel _paramHostPanel;        // 滚动宿主
-        private string _paramEditingNodeId; */  // 当前编辑节点，防事件回写错节点
         private CheckBox _chkAutoPreview;
         private StatusStrip _statusStrip;
         private ToolStripStatusLabel _lblStatus;
@@ -105,10 +85,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         // ========== 执行指针（不与鼠标选中态绑定） ==========
         private string _currentCursorNodeId = null;
         // ========== 交互绘制 ==========
-        private HDrawingObject _activeDrawingObject; // 当前交互的绘图对象
 
-        // 将回调方法存储在类级别的字段中，防止被GC回收
-        private HDrawingObject.HDrawingObjectCallback _drawingCallback;
         // ========== 缩放与平移状态 ==========
         private bool _isPanning = false;
         private Point _lastPanPoint;
@@ -120,7 +97,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         private List<TreeNode> _flatNodes = new List<TreeNode>();
         private int _stepCursor = -1;
         private Timer _autoRunTimer;
-        
+
         private bool _isRunning = false;
         private TreeNode _dragPreviewNode;
         private bool _dragPreviewHasError = false;
@@ -132,25 +109,9 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         // ============================================================
         private FlowNodeModel _rootFlow;
         private readonly Dictionary<string, TreeNode> _nodeIndex = new Dictionary<string, TreeNode>();
-        /*    // ========== 全局显示配置 ==========
-            public int DisplayLineWidth = 3;
-            public string DisplayColor = "green";
-            public bool DisplayOkNgText = true;
 
-    */
-        // ========== P3 新增：系统显示设置 ==========
-
-        public int DisplayLineWidth = 3;
-        public Color DisplayLineColor = Color.LimeGreen;
-        public bool DisplayShowResultText = true;
-        public string DisplayOkText = "OK";
-        public string DisplayNgText = "NG";
-        public Color DisplayOkColor = Color.LimeGreen;
-        public Color DisplayNgColor = Color.Red;
-        public int DisplayFontSize = 40;
-        public string DisplayTextPosition = "TopLeft";
         // ========== 当前绘制节点 ==========
-        private FlowNodeModel _currentDrawingNode = null;
+
 
         // ========== P1 新增：执行上下文 ==========
         private IExecutionContext _executionContext = new FlowExecutionContext();
@@ -164,7 +125,6 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             WireEvents();              // Event.cs
             InitDemoData();            // Event.cs
 
-            InitRoiSyncTimer();
 
         }
 
@@ -173,7 +133,6 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         // ============================================================
         public void AttachImageView(Control viewer)
         {
-
             if (viewer == null || _imageHost == null) return;
 
             viewer.Dock = DockStyle.Fill;
@@ -183,23 +142,26 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             _halconWindow = viewer as HSmartWindowControl;
             if (_halconWindow == null)
             {
-                Log("[图像] 已挂载外部控件，但不是 HSmartWindowControl，无法调用 Halcon 显示");
+                Log("[图像] 已挂载外部控件，但不是 HSmartWindowControl");
                 return;
             }
 
             Log("[图像] HSmartWindowControl 已挂载");
 
-           
+            // 禁用自带菜单，防干扰
+            _halconWindow.ContextMenuStrip = null;
+        /*    _halconWindow.HMouseMove = false;*/
 
-            // 绑定鼠标事件
-            _halconWindow.MouseWheel += HalconWindow_MouseWheel;
+            // 【关键修复】先解绑，再绑定，防止多次挂载导致重复触发报错
+            _halconWindow.MouseWheel -= HalconWindow_MouseWheel;
             _halconWindow.MouseDown -= HalconWindow_MouseDown;
-            _halconWindow.MouseDown += HalconWindow_MouseDown1;
+            _halconWindow.MouseMove -= HalconWindow_MouseMove;
+            _halconWindow.MouseUp -= HalconWindow_MouseUp;
+
+            _halconWindow.MouseWheel += HalconWindow_MouseWheel;
+            _halconWindow.MouseDown += HalconWindow_MouseDown;
             _halconWindow.MouseMove += HalconWindow_MouseMove;
             _halconWindow.MouseUp += HalconWindow_MouseUp;
-            // 说明：
-            // - GetPayload / GetSelectedPayload 已迁至 UCAIgorithmView.Event.cs
-            // - NodePayload 内嵌类已删除，统一使用 FlowNodeModel
         }
         private void HalconWindow_MouseWheel(object sender, MouseEventArgs e)
         {
@@ -224,22 +186,18 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 double newC1 = centerC - newWidth / 2.0;
                 double newC2 = centerC + newWidth / 2.0;
 
-                  _halconWindow.HalconWindow.SetPart(newR1, newC1, newR2, newC2);
+                _halconWindow.HalconWindow.SetPart(newR1, newC1, newR2, newC2);
 
-  /*              Action refreshImage = () =>
-                {
-                    var img = GetCurrentBaseImage();
-                    if (img != null && img.IsInitialized())
-                    {
-                        FitImageToWindow(_halconWindow, img); // 【替换】
-                    }
-                };*/
+          
             }
             catch { }
         }
 
         private void HalconWindow_MouseDown(object sender, MouseEventArgs e)
         {
+            // 如果正在画 ROI，直接返回，不许平移
+            if (_isDrawingRoi) return;
+
             if (e.Button == MouseButtons.Left)
             {
                 _isPanning = true;
@@ -275,195 +233,22 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 catch { }
             }
         }
-
-        private void HalconWindow_MouseDown1(object sender, MouseEventArgs e)
-        {
-            if (e.Button == MouseButtons.Left)
-            {
-                _isPanning = true;
-                _lastPanPoint = e.Location;
-                _halconWindow.Cursor = Cursors.Hand;
-            }
-        }
-
         private void HalconWindow_MouseUp(object sender, MouseEventArgs e)
         {
+            // 主界面不再负责绘制 ROI，只负责处理平移结束
             if (e.Button == MouseButtons.Left)
             {
                 _isPanning = false;
-                _halconWindow.Cursor = Cursors.Default;
-
-                if (_activeDrawingObject != null && _currentDrawingNode != null)
-                {
-                    // 强制保存一次
-                    OnDrawingObjectDrag(IntPtr.Zero, IntPtr.Zero, "");
-
-                    // 延迟刷新面板
-                    if (_paramEditingNodeId == _currentDrawingNode.NodeId)
-                    {
-                        var targetNode = _currentDrawingNode;
-                        this.BeginInvoke((MethodInvoker)delegate
-                        {
-                            BuildParameterPanel(targetNode);
-                        });
-                    }
-                }
+                if (_halconWindow != null)
+                    _halconWindow.Cursor = Cursors.Default;
             }
         }
-        /// <summary>
-        /// 开始在 Halcon 窗口画 ROI
-        /// </summary>
-        public void StartDrawROI(FlowNodeModel node)
-        {
-            if (_halconWindow == null) return;
+       
 
-            // 如果之前有，先彻底销毁
-            if (_activeDrawingObject != null)
-            {
-                try { _activeDrawingObject.Dispose(); } catch { }
-                _activeDrawingObject = null;
-            }
-
-            _currentDrawingNode = node;
-            node.ParameterValues["IsDrawn"] = true;
-
-            // 铺底图
-            if (_executionContext.HasVariable("Image1"))
-            {
-                var bgObj = _executionContext.GetVariable("Image1") as HObject;
-                if (bgObj != null)
-                {
-                    _halconWindow.HalconWindow.ClearWindow();
-                    _halconWindow.HalconWindow.DispObj(bgObj);
-                }
-            }
-
-            // 读取参数（用安全转换）
-            string shape = node.ParameterValues.ContainsKey("Shape") ? node.ParameterValues["Shape"].ToString() : "Rectangle";
-
-            double row = 300, col = 300, phi = 0, len1 = 100, len2 = 50;
-            if (node.ParameterValues.ContainsKey("Row")) double.TryParse(node.ParameterValues["Row"].ToString(), out row);
-            if (node.ParameterValues.ContainsKey("Col")) double.TryParse(node.ParameterValues["Col"].ToString(), out col);
-            if (node.ParameterValues.ContainsKey("Phi")) double.TryParse(node.ParameterValues["Phi"].ToString(), out phi);
-            if (node.ParameterValues.ContainsKey("Length1")) double.TryParse(node.ParameterValues["Length1"].ToString(), out len1);
-            if (node.ParameterValues.ContainsKey("Length2")) double.TryParse(node.ParameterValues["Length2"].ToString(), out len2);
-
-            phi = phi * Math.PI / 180.0;
-            if (len1 < 5) len1 = 100;
-            if (len2 < 5) len2 = 50;
-
-            HTuple drawObjHandle;
-            if (shape == "Circle")
-            {
-                HOperatorSet.CreateDrawingObjectCircle(row, col, len1, out drawObjHandle);
-            }
-            else
-            {
-                HOperatorSet.CreateDrawingObjectRectangle2(row, col, phi, len1, len2, out drawObjHandle);
-            }
-
-            HOperatorSet.SetDrawingObjectParams(drawObjHandle, "color", "green");
-            HOperatorSet.SetDrawingObjectParams(drawObjHandle, "line_width", 3);
-           /* HOperatorSet.SetDrawingObjectParams(drawObjHandle, "visible", "true");*/
-
-            HOperatorSet.AttachDrawingObjectToWindow(_halconWindow.HalconWindow, drawObjHandle);
-
-            _activeDrawingObject = new HDrawingObject(drawObjHandle.H.Handle);
-            _drawingCallback = new HDrawingObject.HDrawingObjectCallback(OnDrawingObjectDrag);
-            // 【关键修复】同时绑定拖拽和缩放事件
-            _activeDrawingObject.OnDrag(_drawingCallback);
-            _activeDrawingObject.OnResize(_drawingCallback);
-
-            Log("ROI 已生成，请在图像上拖拽绿色框进行调整。");
-        }
-
-        private void OnDrawingObjectDrag(IntPtr drawid, IntPtr windowHandle, string type)
-        {
-            try
-            {
-                if (_currentDrawingNode == null || _activeDrawingObject == null) return;
-
-                HTuple row = _activeDrawingObject.GetDrawingObjectParams("row");
-                HTuple col = _activeDrawingObject.GetDrawingObjectParams("column");
-
-                // 写入模型参数（虽然 UI 不显示，但会存入 JSON）
-                _currentDrawingNode.ParameterValues["Row"] = row.D;
-                _currentDrawingNode.ParameterValues["Col"] = col.D;
-                _currentDrawingNode.ParameterValues["IsDrawn"] = true; // 标记已绘制
-
-                if (_currentDrawingNode.ParameterValues["Shape"].ToString() == "Circle")
-                {
-                    HTuple radius = _activeDrawingObject.GetDrawingObjectParams("radius");
-                    _currentDrawingNode.ParameterValues["Length1"] = radius.D;
-                }
-                else
-                {
-                    HTuple phi = _activeDrawingObject.GetDrawingObjectParams("phi");
-                    HTuple len1 = _activeDrawingObject.GetDrawingObjectParams("length1");
-                    HTuple len2 = _activeDrawingObject.GetDrawingObjectParams("length2");
-
-                    _currentDrawingNode.ParameterValues["Phi"] = phi.D * 180.0 / Math.PI;
-                    _currentDrawingNode.ParameterValues["Length1"] = len1.D;
-                    _currentDrawingNode.ParameterValues["Length2"] = len2.D;
-                }
-            }
-            catch { }
-        }
-        private void InitRoiSyncTimer()
-        {
-            _roiSyncTimer = new System.Windows.Forms.Timer { Interval = 300 };
-            _roiSyncTimer.Tick += (s, e) =>
-            {
-                _roiSyncTimer.Stop();
-                if (_activeDrawingObject != null && _currentDrawingNode != null)
-                {
-                    if (_paramEditingNodeId == _currentDrawingNode.NodeId)
-                    {
-                        var targetNode = _currentDrawingNode;
-                        this.BeginInvoke((MethodInvoker)delegate
-                        {
-                            // 1. 刷新右侧数字
-                            BuildParameterPanel(targetNode);
-
-                            // 2. 如果开了自动预览，立刻触发重算，让 Region 跟上大小变化
-                            if (_chkAutoPreview != null && _chkAutoPreview.Checked)
-                            {
-                                /*RunPreviewToSelected();*/
-                            }
-                        });
-                    }
-                }
-            };
-        }
-        /// <summary>
-        /// 停止绘制，清理对象
-        /// </summary>
-        public void StopDrawROI()
-        {
-            if (_halconWindow != null && _activeDrawingObject != null)
-            {
-                try
-                {
-                    // 离开前，强制同步一次最新值并打上 IsDrawn
-                    if (_currentDrawingNode != null)
-                    {
-                        OnDrawingObjectDrag(IntPtr.Zero, IntPtr.Zero, "");
-                        _currentDrawingNode.ParameterValues["IsDrawn"] = true;
-                    }
-                    _activeDrawingObject.Dispose();
-                }
-                catch { }
-                _activeDrawingObject = null;
-                _drawingCallback = null;
-                _currentDrawingNode = null;
-
-                var sel = _treeFlow.SelectedNode;
-                if (sel != null && sel.Tag is FlowNodeModel m)
-                {
-                    ShowNodeOutput(m);
-                }
-            }
-        }
     }
+    
+   
+    
+    
 }
 

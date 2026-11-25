@@ -39,7 +39,6 @@ namespace 流程树试验.Operators
             //T4
             Register(new TemplateMatchExecutor());// 【新增】注册模板匹配算子
             Register(new ContourExtractExecutor());// 【新增】注册轮廓提取算子
-            Register(new RoiExecutor());// 【新增】注册 ROI 算子
             Register(new EndExecutor());// 【新增】注册结束算子
 
             Register(new CompareExecutor());// 【新增】注册判定算子

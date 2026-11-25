@@ -9,7 +9,7 @@ using 流程树试验.Operators;
 using 流程树试验.Operators.Implementatioons;
 using static MultiSerVIsion.Solution.Domain.Enums.NodeEnums;
 
-namespace MultiSerVIsion.Solution.Presentation.UserControls
+namespace 流程树试验.Views.UCAlgorithmView
 {
     public partial class UCAlgorithmView
     {
@@ -20,7 +20,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
 
         private void StartRun(bool loop)
         {
-            StopDrawROI();
+          
             ShapeMatchExecutor.ResetDynamicModel = true;
 
             if (_isRunning)
@@ -49,7 +49,12 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             {
                 // 全新运行，彻底重置
                 _runScopeIndex = 0;
+
+                // 【核心修复】彻底清空黑板，包括叠加文字和所有旧图
                 _executionContext.Clear();
+                var flowCtx = _executionContext as FlowExecutionContext;
+                if (flowCtx != null) flowCtx.Overlays.Clear();
+
                 _runStateCache.Clear();
                 _runElapsedCache.Clear();
                 _validationCache.Clear();

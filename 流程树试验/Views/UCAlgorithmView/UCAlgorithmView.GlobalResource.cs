@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using 流程树试验.Operators;
 
-namespace MultiSerVIsion.Solution.Presentation.UserControls
+namespace 流程树试验.Views.UCAlgorithmView
 {
     public partial class UCAlgorithmView
     {

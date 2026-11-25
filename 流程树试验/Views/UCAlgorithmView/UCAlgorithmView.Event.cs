@@ -10,11 +10,10 @@ using System.Windows.Forms;
 using 流程树试验;
 using 流程树试验.Operators;
 using 流程树试验.Operators.Implementatioons;
-using static MultiSerVIsion.Solution.Domain.Enums.NodeEnums;
 using MessageBox = System.Windows.Forms.MessageBox;
 
 
-namespace MultiSerVIsion.Solution.Presentation.UserControls
+namespace 流程树试验.Views.UCAlgorithmView
 {
     public partial class UCAlgorithmView
     {
@@ -34,37 +33,8 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 }
             };
 
-            _btnDisplaySettings.Click += (s, e) =>
-            {
-                using (var dlg = new DisplaySettingDialog())
-                {
-                    dlg.LineWidth = DisplayLineWidth;
-                    dlg.LineColor = DisplayLineColor;
-                    dlg.ShowResultText = DisplayShowResultText;
-                    dlg.OkText = DisplayOkText;
-                    dlg.NgText = DisplayNgText;
-                    dlg.OkColor = DisplayOkColor;
-                    dlg.NgColor = DisplayNgColor;
-                    dlg.FontSize = DisplayFontSize;
-                    dlg.TextPosition = DisplayTextPosition;
-
-                    if (dlg.ShowDialog() == DialogResult.OK)
-                    {
-                        DisplayLineWidth = dlg.LineWidth;
-                        DisplayLineColor = dlg.LineColor;
-                        DisplayShowResultText = dlg.ShowResultText;
-                        DisplayOkText = dlg.OkText;
-                        DisplayNgText = dlg.NgText;
-                        DisplayOkColor = dlg.OkColor;
-                        DisplayNgColor = dlg.NgColor;
-                        DisplayFontSize = dlg.FontSize;
-                        DisplayTextPosition = dlg.TextPosition;
-                        // 重绘当前节点
-                        ShowNodeOutput(GetSelectedPayload());
-                    }
-                }
-            };
-            _toolStrip.Items.Add(_btnDisplaySettings);
+       
+         
             _btnOpen.Click += (s, e) => OpenRecipe();
             _btnSave.Click += (s, e) => SaveRecipe();
 
@@ -93,7 +63,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             }
 
             // 显示设置事件保留
-            _btnDisplaySettings.Click += (s, e) => { /* 原有代码保留 */ };
+          
             // --- 工具箱 ---
             _treeToolbox.ItemDrag += TreeToolbox_ItemDrag;
             _treeToolbox.MouseUp += TreeToolbox_MouseUp;
@@ -235,7 +205,8 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         // ============================================================
         private void TreeFlow_AfterSelect(object sender, TreeViewEventArgs e)
         {
-            StopDrawROI(); // 切换节点时，销毁之前的交互框
+            
+          
             var m = GetModel(e.Node);
 
             if (m == null)
@@ -244,13 +215,68 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 return;
             }
 
-            BuildParameterPanel(m);            // ← 替换掉 _propertyGrid.SelectedObject = m;
+            BuildParameterPanel(m);
 
             _lblCurrentNode.Text = "当前: " + m.DisplayName;
             _lblPath.Text = "类型: " + m.OperatorType;
-            // 新增：点击节点时，如果有结果，立刻显示该节点的输出
+
             if (_executionContext != null)
             {
+                // ============================================================
+                // 【新增】选中节点时的自动更新机制
+                // ============================================================
+                if (!_isRunning && _executionContext.HasVariable("Image1"))
+                {
+                    // 1. 如果选中的是形状匹配，自动后台跑一次，更新黑板里的坐标
+                    if (m.OperatorType == "ShapeMatch" || m.OperatorType == "TemplateMatch")
+                    {
+                        var executor = OperatorExecutorRegistry.Get(m.OperatorType);
+                        if (executor != null)
+                        {
+                            try
+                            {
+                                executor.Execute(m, _executionContext);
+                                RefreshVariableGrid();
+                                Log("[自动刷新] 已重新计算匹配坐标");
+                            }
+                            catch { /* 匹配失败就不管，不弹窗打断 */ }
+                        }
+                    }
+
+                    // 2. 如果选中的是位置补正，自动把黑板里的最新匹配坐标填入基准
+                    if (m.OperatorType == "RegionAlign")
+                    {
+                        string rVar = m.InputBindings.ContainsKey("ActualRow") ? m.InputBindings["ActualRow"] : null;
+                        string cVar = m.InputBindings.ContainsKey("ActualCol") ? m.InputBindings["ActualCol"] : null;
+                        string aVar = m.InputBindings.ContainsKey("ActualAngle") ? m.InputBindings["ActualAngle"] : null;
+
+                        if (!string.IsNullOrEmpty(rVar) && _executionContext.HasVariable(rVar) &&
+                            !string.IsNullOrEmpty(cVar) && _executionContext.HasVariable(cVar))
+                        {
+                            double actRow = Convert.ToDouble(_executionContext.GetVariable(rVar));
+                            double actCol = Convert.ToDouble(_executionContext.GetVariable(cVar));
+                            double actAngle = 0;
+                            if (!string.IsNullOrEmpty(aVar) && _executionContext.HasVariable(aVar))
+                                actAngle = Convert.ToDouble(_executionContext.GetVariable(aVar)) * 180.0 / Math.PI; // 转回角度
+
+                            double refRow = Convert.ToDouble(m.ParameterValues["RefRow"]);
+                            double refCol = Convert.ToDouble(m.ParameterValues["RefCol"]);
+
+                            // 如果发现黑板里的实际坐标和当前参数里的基准差异很大（超过 1 像素），自动同步
+                            if (Math.Abs(actRow - refRow) > 1.0 || Math.Abs(actCol - refCol) > 1.0)
+                            {
+                                m.ParameterValues["RefRow"] = actRow;
+                                m.ParameterValues["RefCol"] = actCol;
+                                m.ParameterValues["RefAngle"] = actAngle;
+                                Log("[自动更新] 已同步最新匹配坐标到基准");
+                                BuildParameterPanel(m); // 刷新右侧 UI
+                            }
+                        }
+                    }
+                }
+                // ============================================================
+
+                // 显示该节点的输出（可能会覆盖自动刷新的视觉效果，所以放最后）
                 ShowNodeOutput(m);
             }
             NodeSelected?.Invoke(this, m.NodeId);
@@ -523,23 +549,18 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 {
                     try
                     {
+                        // 1. 保存全局资源到同名文件夹
+                        string dir = Path.Combine(Path.GetDirectoryName(sfd.FileName), Path.GetFileNameWithoutExtension(sfd.FileName) + "_GlobalRes");
+                        GlobalVariableStore.SaveToDirectory(dir);
+
+                        // 2. 保存流程树 JSON
                         JavaScriptSerializer js = new JavaScriptSerializer();
                         string json = js.Serialize(_rootFlow);
-
-                        // 【核心修复】JSON 格式化排版
-                        json = json.Replace("{", "{\n  ")
-                                   .Replace("}", "\n}")
-                                   .Replace(",", ",\n  ")
-                                   .Replace(",\n  \"Children\":", ",\n\n  \"Children\":"); // 让流程节点间有换行
-
-                        // 显式指定 UTF8 防止乱码
                         File.WriteAllText(sfd.FileName, json, Encoding.UTF8);
-                        Log("配方已保存: " + sfd.FileName);
+
+                        Log("配方及全局资源已保存: " + sfd.FileName);
                     }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("保存失败: " + ex.Message);
-                    }
+                    catch (Exception ex) { MessageBox.Show("保存失败: " + ex.Message); }
                 }
             }
         }
@@ -553,28 +574,20 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
                 {
                     try
                     {
+                        // 1. 加载流程树
                         string json = File.ReadAllText(ofd.FileName, Encoding.UTF8);
                         JavaScriptSerializer js = new JavaScriptSerializer();
-                        var newRoot = js.Deserialize<FlowNodeModel>(json);
+                        _rootFlow = js.Deserialize<FlowNodeModel>(json);
 
-                        if (newRoot != null)
-                        {
-                            _rootFlow = newRoot;
-                            RefreshFlowTree();
-                            _executionContext.Clear();
+                        // 2. 加载全局资源
+                        string dir = Path.Combine(Path.GetDirectoryName(ofd.FileName), Path.GetFileNameWithoutExtension(ofd.FileName) + "_GlobalRes");
+                        GlobalVariableStore.LoadFromDirectory(dir);
 
-                            // 重置运行缓存
-                            _runStateCache.Clear();
-                            _runElapsedCache.Clear();
-                            _currentCursorNodeId = null;
-
-                            Log("配方已加载: " + ofd.FileName);
-                        }
+                        RefreshFlowTree();
+                        _executionContext.Clear();
+                        Log("配方及全局资源已加载: " + ofd.FileName);
                     }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show("加载失败，配方可能损坏: " + ex.Message);
-                    }
+                    catch (Exception ex) { MessageBox.Show("加载失败: " + ex.Message); }
                 }
             }
         }

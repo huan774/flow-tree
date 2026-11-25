@@ -79,31 +79,7 @@ namespace 流程树试验
                         }
                     }
                 },
-                new OperatorMetadata
-                {
-                    Type = "Roi",
-                    DisplayName = "ROI 绘制",
-                    Category = "输入",
-                    Description = "交互式绘制 ROI",
-                    Inputs = new List<PortDefinition>
-                    {
-                        new PortDefinition { Name = "Image", DataType = "HObject", Required = true, DefaultVariable = "Image1" }
-                    },
-                    Outputs = new List<PortDefinition>
-                    {
-                        new PortDefinition { Name = "Region", DataType = "Region", Required = false, DefaultVariable = "ROI1" }
-                    },
-                    Parameters = new List<ParameterDefinition>
-                    {
-                        new ParameterDefinition
-                        {
-                            Name = "Shape", DisplayName = "形状", DataType = "enum",
-                            DefaultValue = "Rectangle", EnumValues = new[] { "Rectangle", "Circle" }
-                        },
-                      
-                      
-                    }
-                },
+              
 
                 // ==================== 预处理 ====================
                 new OperatorMetadata

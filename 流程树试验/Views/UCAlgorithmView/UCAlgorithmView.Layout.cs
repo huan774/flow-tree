@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using 流程树试验;
 
-namespace MultiSerVIsion.Solution.Presentation.UserControls
+namespace 流程树试验.Views.UCAlgorithmView
 {
     public partial class UCAlgorithmView
     { // ============================================================
@@ -102,7 +102,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             _btnStop = CreateToolBtn("停止");
             _btnReset = CreateToolBtn("重置");
             _btnStep = CreateToolBtn("单步");
-            _btnDisplaySettings = CreateToolBtn("显示设置");
+      
 
             _toolStrip.Items.Add(_btnNew);
             _toolStrip.Items.Add(_btnOpen);
@@ -127,7 +127,7 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
             _toolStrip.Items.Add(loopHost);
 
             _toolStrip.Items.Add(new ToolStripSeparator());
-            _toolStrip.Items.Add(_btnDisplaySettings);
+         
 
             var btnGlobalRes = CreateToolBtn("全局资源");
             btnGlobalRes.Click += (s, e) => ShowGlobalResourceManager();

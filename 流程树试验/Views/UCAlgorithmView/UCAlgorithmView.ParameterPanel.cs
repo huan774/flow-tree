@@ -20,7 +20,7 @@ using ComboBox = System.Windows.Forms.ComboBox;
 using TextBox = System.Windows.Forms.TextBox;
 
 
-namespace MultiSerVIsion.Solution.Presentation.UserControls
+namespace 流程树试验.Views.UCAlgorithmView
 {
     public partial class UCAlgorithmView
     {
@@ -100,41 +100,35 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
         {
             var parts = CreateSection("参数调节");
 
+            // 只要有可能加按钮，就必须保证 table 存在
+            var table = CreateFormTable();
+            parts.Content.Controls.Add(table);
+
             if (meta == null || meta.Parameters == null || meta.Parameters.Count == 0)
             {
-                AddHint(parts.Content, "（该算子无可调参数）");
+                // 没有参数，不显示提示，直接留空或者仅在无按钮时显示
+                if (node.OperatorType != "Roi" && node.OperatorType != "RegionAlign")
+                {
+                    AddHint(parts.Content, "（该算子无可调参数）");
+                }
             }
             else
             {
-                var table = CreateFormTable();
-                parts.Content.Controls.Add(table);
+                // 渲染参数
                 foreach (var p in meta.Parameters)
                     AddRow(table, p.DisplayName ?? p.Name, CreateParameterEditor(p, node));
             }
 
-            // 如果是 ROI，加绘制按钮
-            if (node.OperatorType == "Roi")
-            {
-                bool isDrawn = false;
-                if (node.ParameterValues.ContainsKey("IsDrawn") && node.ParameterValues["IsDrawn"] != null)
-                    bool.TryParse(node.ParameterValues["IsDrawn"].ToString(), out isDrawn);
 
-                var btnDraw = new Button
-                {
-                    Text = isDrawn ? "✅ 已就绪，点击可重新绘制" : "⚠️ 尚未绘制，请点击绘制 ROI",
-                    Dock = DockStyle.Fill,
-                    Height = 35,
-                    BackColor = isDrawn ? Color.LightGreen : Color.LightYellow,
-                    FlatStyle = FlatStyle.Flat
-                };
-                btnDraw.Click += (s, e) => StartDrawROI(node);
-                parts.Content.Controls.Add(btnDraw);
-            }
-
-            // 如果是 RegionAlign，加获取基准按钮
+            // ================== 加入 RegionAlign 按钮 ==================
             if (node.OperatorType == "RegionAlign")
             {
-                var btnGetBase = new Button { Text = "一键读取【当前匹配结果】作为基准", Dock = DockStyle.Fill, Height = 30 };
+                var btnGetBase = new Button
+                {
+                    Text = "一键读取【当前匹配结果】作为基准",
+                    Dock = DockStyle.Fill,
+                    Height = 30
+                };
                 btnGetBase.Click += (s, e) =>
                 {
                     try
@@ -153,12 +147,19 @@ namespace MultiSerVIsion.Solution.Presentation.UserControls
 
                         node.ParameterValues["RefRow"] = actRow;
                         node.ParameterValues["RefCol"] = actCol;
+                        node.ParameterValues["RefAngle"] = 0.0;
+
                         Log(string.Format("已提取基准: Row={0:F1}, Col={1:F1}", actRow, actCol));
                         BuildParameterPanel(node);
                     }
                     catch (Exception ex) { MessageBox.Show("读取失败: " + ex.Message); }
                 };
-                parts.Content.Controls.Add(btnGetBase);
+
+                // 【核心修复】作为新的一行加入表格，并跨越两列
+                int row = table.RowCount++;
+                table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                table.Controls.Add(btnGetBase, 0, row);
+                table.SetColumnSpan(btnGetBase, 2);
             }
 
             return parts.Wrapper;
