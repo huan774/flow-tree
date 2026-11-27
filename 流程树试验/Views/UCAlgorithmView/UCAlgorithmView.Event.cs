@@ -473,6 +473,13 @@ namespace 流程树试验.Views.UCAlgorithmView
         /// </summary>
         private void DoDeleteNode()
         {
+            // 运行中禁止改结构：_runScope 持有节点引用快照，删除后仍会被继续执行（幽灵执行）
+            if (_isRunning)
+            {
+                Log("运行中不允许删除算子，请先停止运行");
+                return;
+            }
+
             var tn = _treeFlow.SelectedNode;
             var m = GetModel(tn);
             if (m == null) return;
